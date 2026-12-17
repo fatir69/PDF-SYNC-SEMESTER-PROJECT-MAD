@@ -12,13 +12,16 @@ A personal, offline-first PDF reader for one user. It runs in the browser on a W
 | `packages/protocol` | The sync contract shared by all three (OpenAPI + JSON fixtures) |
 | `docs/` | Architecture and design decisions |
 
-The folders above are created in later milestones.
-
 ## Development
 
 Everything runs inside WSL (Ubuntu). Run commands from `~/pdf-sync`.
 
-Run instructions are added as each app is scaffolded.
+```sh
+pnpm install                 # web + server dependencies
+pnpm --filter server dev     # API on http://localhost:3000 (GET /health)
+pnpm --filter web dev        # web app on http://localhost:5173
+cd apps/android && flutter run   # Android app (phone connected via wireless adb)
+```
 
 ## Git workflow
 
