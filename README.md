@@ -17,11 +17,17 @@ A personal, offline-first PDF reader for one user. It runs in the browser on a W
 Everything runs inside WSL (Ubuntu). Run commands from `~/pdf-sync`.
 
 ```sh
-pnpm install                 # web + server dependencies
-pnpm --filter server dev     # API on http://localhost:3000 (GET /health)
-pnpm --filter web dev        # web app on http://localhost:5173
-cd apps/android && flutter run   # Android app (phone connected via wireless adb)
+pnpm install                                  # web + server dependencies
+cp apps/server/.env.example apps/server/.env  # then set TOKEN (openssl rand -hex 32)
+pnpm --filter server dev                      # API on http://localhost:3000 (GET /api/health)
+pnpm --filter web dev                         # web app on http://localhost:5173, /api proxied to the server
+pnpm test                                     # protocol, server and web tests
+cd apps/android && flutter run                # Android app (phone connected via wireless adb)
 ```
+
+In the web app, open **Settings**, leave the server address empty and paste the same token.
+
+Deploying to the free Oracle VM: see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Git workflow
 
