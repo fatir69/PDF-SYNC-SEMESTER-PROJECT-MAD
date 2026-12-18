@@ -44,6 +44,7 @@ export function Library({ onOpen, toolbarEnd }: { onOpen: (id: string, page?: nu
   const local = useLiveQuery(async () => new Map((await db.local.toArray()).map((l) => [l.id, l])), []);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState('');
   const [folder, setFolder] = useState('');
   const [tag, setTag] = useState('');
@@ -55,7 +56,9 @@ export function Library({ onOpen, toolbarEnd }: { onOpen: (id: string, page?: nu
 
   async function onFiles(files: File[]) {
     setError('');
+    setAdding(true);
     for (const file of files) await importPdf(file).catch((e) => setError(e.message));
+    setAdding(false);
   }
 
   async function fetchNow(id: string) {
@@ -80,9 +83,10 @@ export function Library({ onOpen, toolbarEnd }: { onOpen: (id: string, page?: nu
     <div className="library">
       <header className="toolbar">
         <h1 className="title">Library</h1>
-        <label className="button primary">
-          <Icon name="plus" /> Add PDF
-          <input type="file" accept="application/pdf" multiple hidden onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
+        <label className="button primary" aria-busy={adding}>
+          <Icon name="plus" /> {adding ? 'Adding…' : 'Add PDF'}
+          {/* visually hidden, not `hidden`, so keyboard users can still reach it */}
+          <input className="sr-only" type="file" accept="application/pdf" multiple disabled={adding} onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
         </label>
         {toolbarEnd}
       </header>
