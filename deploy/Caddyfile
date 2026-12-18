@@ -1,0 +1,17 @@
+# Serves the web app and proxies the API, with automatic HTTPS.
+# DOMAIN comes from /etc/default/caddy, e.g. DOMAIN=mypdfs.duckdns.org
+{$DOMAIN} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy localhost:3000
+	}
+
+	handle {
+		root * /opt/pdf-sync/apps/web/dist
+		# the service worker must always be re-checked so app updates arrive
+		header /sw.js Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
