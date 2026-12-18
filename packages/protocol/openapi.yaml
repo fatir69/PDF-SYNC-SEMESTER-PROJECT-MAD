@@ -1,18 +1,84 @@
 openapi: 3.1.0
 info:
   title: pdf-sync API
-  version: 0.0.0
-# Full sync endpoints arrive in milestone 1 (see docs/ARCHITECTURE.md).
+  version: 0.1.0
+  description: >
+    Single-user sync API. Every route except /api/health needs
+    "Authorization: Bearer <TOKEN>". Conflicts: newest updatedAt wins,
+    deviceId breaks ties (see isNewer in index.ts).
 paths:
-  /health:
+  /api/health:
     get:
       responses:
         "200":
           description: Server is up
           content:
             application/json:
+              schema: { type: object, properties: { ok: { type: boolean } }, required: [ok] }
+  /api/pdfs/{sha256}:
+    parameters:
+      - { name: sha256, in: path, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+    put:
+      summary: Upload PDF bytes; the server checks they hash to {sha256}
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: { schema: { type: string, format: binary } }
+      responses:
+        "204": { description: Stored (or already present) }
+        "400": { description: Bytes do not match the hash }
+    get:
+      summary: Download PDF bytes (HEAD checks existence)
+      responses:
+        "200":
+          description: The file
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+        "404": { description: Not on the server }
+  /api/changes:
+    get:
+      summary: Records changed after a cursor
+      parameters:
+        - { name: since, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Changed records, oldest first
+          content:
+            application/json:
               schema:
                 type: object
+                required: [records, cursor]
                 properties:
-                  ok: { type: boolean }
-                required: [ok]
+                  records: { type: array, items: { $ref: "#/components/schemas/SyncRecord" } }
+                  cursor: { type: integer, description: Pass as `since` next time }
+    post:
+      summary: Push records; each is kept only if newer than the server's copy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records: { type: array, items: { $ref: "#/components/schemas/SyncRecord" } }
+      responses:
+        "200":
+          description: Accepted
+          content:
+            application/json:
+              schema: { type: object, properties: { accepted: { type: integer } } }
+components:
+  schemas:
+    SyncRecord:
+      type: object
+      required: [kind, id, updatedAt, deviceId, data]
+      properties:
+        kind: { type: string, enum: [pdf, position, highlight] }
+        id: { type: string, description: "pdf/position: sha256 of the PDF; highlight: uuid" }
+        updatedAt: { type: integer, description: ms since epoch }
+        deviceId: { type: string }
+        seq: { type: integer, description: Server-assigned change number }
+        data:
+          description: PdfData | PositionData | HighlightData (shapes in index.ts and fixtures/records.json)
+          type: object

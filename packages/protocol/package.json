@@ -1,5 +1,10 @@
 {
   "name": "@pdf-sync/protocol",
   "private": true,
-  "version": "0.0.0"
+  "version": "0.0.0",
+  "type": "module",
+  "exports": "./index.ts",
+  "scripts": {
+    "test": "node --test"
+  }
 }

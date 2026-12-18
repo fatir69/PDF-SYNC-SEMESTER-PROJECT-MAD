@@ -1,0 +1,5 @@
+[
+  { "kind": "pdf", "id": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "updatedAt": 1766000000000, "deviceId": "laptop-1", "data": { "title": "Example.pdf", "size": 4, "folder": "", "tags": ["demo"] } },
+  { "kind": "position", "id": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "updatedAt": 1766000001000, "deviceId": "phone-1", "data": { "page": 12, "deviceName": "phone" } },
+  { "kind": "highlight", "id": "7c1f6e2a-3b0e-4c55-9a43-2f1d3e9b8a10", "updatedAt": 1766000002000, "deviceId": "laptop-1", "data": { "pdfId": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "page": 3, "rects": [[72, 700, 300, 712]], "text": "quoted text", "color": "yellow", "note": "", "deleted": false } }
+]
