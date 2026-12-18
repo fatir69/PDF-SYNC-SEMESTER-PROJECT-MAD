@@ -161,8 +161,8 @@ class _ReaderPageState extends State<ReaderPage> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: Row(children: [
-                  Text('Highlight', style: theme.textTheme.labelLarge),
-                  const Spacer(),
+                  // the label gives way first, so large system text never pushes the swatches off screen
+                  Expanded(child: Text('Highlight', style: theme.textTheme.labelLarge, overflow: TextOverflow.ellipsis)),
                   Swatches(onPick: _addHighlight, labelPrefix: 'Highlight '),
                 ]),
               ),
