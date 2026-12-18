@@ -1,0 +1,87 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R] /Count 6 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Length 115 >>
+stream
+BT /F1 18 Tf 72 720 Td (Book page 1: the quick brown fox) Tj 0 -30 Td (unique-word-1 jumps over the lazy dog) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 115 >>
+stream
+BT /F1 18 Tf 72 720 Td (Book page 2: the quick brown fox) Tj 0 -30 Td (unique-word-2 jumps over the lazy dog) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 115 >>
+stream
+BT /F1 18 Tf 72 720 Td (Book page 3: the quick brown fox) Tj 0 -30 Td (unique-word-3 jumps over the lazy dog) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 115 >>
+stream
+BT /F1 18 Tf 72 720 Td (Book page 4: the quick brown fox) Tj 0 -30 Td (unique-word-4 jumps over the lazy dog) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 10 0 R >>
+endobj
+12 0 obj
+<< /Length 115 >>
+stream
+BT /F1 18 Tf 72 720 Td (Book page 5: the quick brown fox) Tj 0 -30 Td (unique-word-5 jumps over the lazy dog) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 12 0 R >>
+endobj
+14 0 obj
+<< /Length 115 >>
+stream
+BT /F1 18 Tf 72 720 Td (Book page 6: the quick brown fox) Tj 0 -30 Td (unique-word-6 jumps over the lazy dog) Tj ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 14 0 R >>
+endobj
+xref
+0 16
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000148 00000 n 
+0000000218 00000 n 
+0000000384 00000 n 
+0000000510 00000 n 
+0000000676 00000 n 
+0000000802 00000 n 
+0000000968 00000 n 
+0000001094 00000 n 
+0000001261 00000 n 
+0000001389 00000 n 
+0000001556 00000 n 
+0000001684 00000 n 
+0000001851 00000 n 
+trailer
+<< /Size 16 /Root 1 0 R >>
+startxref
+1979
+%%EOF
