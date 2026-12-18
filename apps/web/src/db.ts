@@ -17,6 +17,7 @@ export const db = new Dexie('pdf-sync') as Dexie & {
   local: EntityTable<Local, 'id'>;
   files: EntityTable<{ id: string; blob: Blob }, 'id'>;
   outbox: EntityTable<{ key: string; kind: Kind; id: string }, 'key'>;
+  texts: EntityTable<{ id: string; pages: string[] }, 'id'>; // per-device search index
 };
 db.version(1).stores({
   pdfs: 'id',
@@ -26,6 +27,7 @@ db.version(1).stores({
   files: 'id',
   outbox: 'key',
 });
+db.version(2).stores({ texts: 'id' });
 
 export const deviceId: string = localStorage.deviceId ??= crypto.randomUUID();
 

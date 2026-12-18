@@ -47,7 +47,7 @@ export default function App() {
       {openId ? (
         <Reader key={openId} id={openId} title={pdf?.title ?? ''} onClose={() => (location.hash = '')} toolbarEnd={toolbarEnd} />
       ) : (
-        <Library onOpen={(id) => (location.hash = `#/read/${id}`)} toolbarEnd={<><SyncStatus />{toolbarEnd}</>} />
+        <Library onOpen={async (id, page) => { if (page) await db.local.update(id, { page }); location.hash = `#/read/${id}`; }} toolbarEnd={<><SyncStatus />{toolbarEnd}</>} />
       )}
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </>
