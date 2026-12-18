@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { EventBus, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { EventBus, PDFFindController, PDFLinkService, PDFViewer, RenderingStates } from 'pdfjs-dist/web/pdf_viewer.mjs';
 import 'pdfjs-dist/web/pdf_viewer.css';
-import { db, save } from './db.ts';
+import { HIGHLIGHT_COLORS, type HighlightColor } from '@pdf-sync/protocol';
+import { db, save, type Highlight } from './db.ts';
 import { pdfjs } from './pdf.ts';
+import { drawHighlights, highlightAt, readSelection } from './highlights.ts';
 import { Icon } from './icons.tsx';
 
 /** Saved on every page change, so a crash or dead battery loses nothing. */
@@ -10,6 +13,8 @@ async function savePage(id: string, page: number) {
   await db.local.update(id, { page });
   await save('positions', { id, page, deviceName: localStorage.deviceName || 'laptop' });
 }
+
+type Draft = NonNullable<ReturnType<typeof readSelection>>;
 
 export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: string; onClose: () => void; toolbarEnd?: React.ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -19,6 +24,24 @@ export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: 
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [matches, setMatches] = useState<{ current: number; total: number }>();
+  const [draft, setDraft] = useState<Draft>();
+  const [editing, setEditing] = useState<Highlight>();
+
+  const highlights = useLiveQuery(() => db.highlights.where('pdfId').equals(id).filter((h) => !h.deleted).toArray(), [id]);
+  const highlightsRef = useRef<Highlight[]>([]);
+
+  const redraw = () => {
+    const v = viewerRef.current;
+    for (let i = 0; v && i < v.pagesCount; i++) {
+      const view = v.getPageView(i);
+      if (view?.renderingState === RenderingStates.FINISHED) drawHighlights(view, highlightsRef.current.filter((h) => h.page === i + 1));
+    }
+  };
+
+  useEffect(() => {
+    highlightsRef.current = highlights ?? [];
+    redraw();
+  }, [highlights]);
 
   useEffect(() => {
     const eventBus = new EventBus();
@@ -40,6 +63,8 @@ export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: 
       setPage(pageNumber);
       if (restored) savePage(id, pageNumber);
     });
+    eventBus.on('pagerendered', ({ pageNumber }: { pageNumber: number }) =>
+      drawHighlights(v.getPageView(pageNumber - 1), highlightsRef.current.filter((h) => h.page === pageNumber)));
     eventBus.on('updatefindmatchescount', ({ matchesCount }: { matchesCount: { current: number; total: number } }) => setMatches(matchesCount));
 
     let task: ReturnType<typeof pdfjs.getDocument> | undefined;
@@ -68,8 +93,26 @@ export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: 
     if (v) v.currentScale = Math.min(4, Math.max(0.25, v.currentScale * factor));
   };
 
+  function onPointerUp(e: React.PointerEvent) {
+    const v = viewerRef.current;
+    if (!v) return;
+    const selected = readSelection(v);
+    if (selected) return setDraft(selected);
+    setDraft(undefined);
+    const hit = highlightAt(v, highlightsRef.current, e.nativeEvent);
+    if (hit) setEditing(hit);
+  }
+
+  async function addHighlight(color: HighlightColor) {
+    if (!draft) return;
+    const h = { id: crypto.randomUUID(), pdfId: id, page: draft.page, rects: draft.rects, text: draft.text, color, note: '', deleted: false };
+    await save('highlights', h);
+    getSelection()?.removeAllRanges();
+    setDraft(undefined);
+  }
+
   return (
-    <div className="reader">
+    <div className="reader" onKeyDown={(e) => e.key === 'Escape' && (setDraft(undefined), setEditing(undefined))}>
       <header className="toolbar">
         <button className="icon" onClick={onClose} aria-label="Back to library"><Icon name="back" /></button>
         <h1 className="title" title={title}>{title}</h1>
@@ -86,10 +129,49 @@ export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: 
         <button className="icon" onClick={() => zoom(1.2)} aria-label="Zoom in"><Icon name="plus" /></button>
         {toolbarEnd}
       </header>
-      {error && <p className="notice" role="alert">{error}</p>}
-      <div ref={containerRef} className="viewer-container">
+      {error && <p className="notice error" role="alert">{error}</p>}
+      <div ref={containerRef} className="viewer-container" onPointerUp={onPointerUp}>
         <div className="pdfViewer" />
       </div>
+
+      {draft && (
+        <div className="hl-menu" role="toolbar" aria-label="Highlight color" style={{ left: Math.min(draft.anchor.x, innerWidth - 260), top: Math.min(draft.anchor.y + 8, innerHeight - 60) }}>
+          {HIGHLIGHT_COLORS.map((c) => (
+            <button key={c} className={`swatch hl-${c}`} onClick={() => addHighlight(c)} aria-label={`Highlight ${c}`} />
+          ))}
+        </div>
+      )}
+
+      {editing && <NoteEditor key={editing.id} highlight={editing} onClose={() => setEditing(undefined)} />}
     </div>
+  );
+}
+
+function NoteEditor({ highlight, onClose }: { highlight: Highlight; onClose: () => void }) {
+  const [note, setNote] = useState(highlight.note);
+  const [color, setColor] = useState(highlight.color);
+  const saved = useRef(highlight.note);
+  const update = (changes: Partial<Highlight>) => save('highlights', { ...highlight, note, color, ...changes });
+  const commitNote = () => { if (note !== saved.current) { saved.current = note; update({}); } };
+
+  return (
+    <aside className="note-editor" aria-label="Highlight">
+      <div className="note-head">
+        <h2>Highlight · page {highlight.page}</h2>
+        <button className="icon" onClick={() => { commitNote(); onClose(); }} aria-label="Close"><Icon name="x" /></button>
+      </div>
+      <blockquote className={`quote hl-border-${color}`}>{highlight.text}</blockquote>
+      <div className="swatches" role="group" aria-label="Color">
+        {HIGHLIGHT_COLORS.map((c) => (
+          <button key={c} className={`swatch hl-${c}`} aria-pressed={c === color} aria-label={c} onClick={() => { setColor(c); update({ color: c }); }} />
+        ))}
+      </div>
+      <label htmlFor="note">Note</label>
+      <textarea id="note" rows={5} value={note} onChange={(e) => setNote(e.target.value)} onBlur={commitNote} placeholder="Optional note" />
+      <div className="note-actions">
+        <button className="danger" onClick={() => { update({ deleted: true }); onClose(); }}><Icon name="trash" /> Delete</button>
+        <button className="primary" onClick={() => { commitNote(); onClose(); }}>Done</button>
+      </div>
+    </aside>
   );
 }
