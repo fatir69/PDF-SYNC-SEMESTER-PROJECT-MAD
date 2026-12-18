@@ -11,12 +11,13 @@ export async function importPdf(file: File) {
   const data = await file.arrayBuffer();
   if (new TextDecoder().decode(data.slice(0, 5)) !== '%PDF-') throw new Error(`${file.name} is not a PDF`);
   const id = await sha256(data);
-  if (!(await db.pdfs.get(id))) {
-    await save('pdfs', { id, title: file.name.replace(/\.pdf$/i, ''), size: file.size, folder: '', tags: [] });
-  }
+  // file first, record last: if storing the file fails, nothing is queued that the other device could never download
   await db.files.put({ id, blob: file });
   const local = await db.local.get(id);
   await db.local.put({ id, status: 'available', uploaded: local?.uploaded ?? false, page: local?.page ?? 1 });
+  if (!(await db.pdfs.get(id))) {
+    await save('pdfs', { id, title: file.name.replace(/\.pdf$/i, ''), size: file.size, folder: '', tags: [] });
+  }
   sync(); // new PDFs go to the other device right away
   return id;
 }

@@ -3,7 +3,7 @@ import type { Highlight } from './db.ts';
 
 type Rect = [number, number, number, number];
 
-const toPdf = (view: PDFPageView, x1: number, y1: number, x2: number, y2: number): Rect => {
+export const toPdf = (view: PDFPageView, x1: number, y1: number, x2: number, y2: number): Rect => {
   const [ax, ay] = view.viewport.convertToPdfPoint(x1, y1);
   const [bx, by] = view.viewport.convertToPdfPoint(x2, y2);
   return [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)].map((n) => Math.round(n * 100) / 100) as Rect;

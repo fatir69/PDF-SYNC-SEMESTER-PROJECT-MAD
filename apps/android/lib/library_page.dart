@@ -55,6 +55,8 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   void _onStoreChange() {
+    // While a PDF is open on top, every page turn changes the store; searching all PDFs' text each time stutters the reader.
+    if (mounted && ModalRoute.of(context)?.isCurrent == false) return;
     indexMissing(store).then((_) => _search()); // new PDFs become searchable once their text is in
     _search();
   }
@@ -127,7 +129,8 @@ class _LibraryPageState extends State<LibraryPage> {
     syncer.sync();
   }
 
-  void _open(Rec pdf) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReaderPage(pdf: pdf)));
+  void _open(Rec pdf) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReaderPage(pdf: pdf))).then((_) => _onStoreChange()); // catch up on return
 
   @override
   Widget build(BuildContext context) {

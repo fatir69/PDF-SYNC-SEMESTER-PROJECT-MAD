@@ -87,6 +87,16 @@ test('a PDF added on the phone is downloaded and hash-checked; removed-here is n
   expect((await db.pdfs.get(otherId))?.title).toBe('Renamed');
 });
 
+test('a wrong server address keeps edits queued instead of dropping them', async () => {
+  localStorage.serverUrl = `${base}/api`; // every request now hits /api/api/... and gets 404
+  await save('positions', { id: pdfId, page: 5, deviceName: 'laptop' });
+  await sync();
+  expect(await db.outbox.count()).toBe(1);
+  localStorage.serverUrl = base;
+  await sync();
+  expect(await db.outbox.count()).toBe(0);
+});
+
 test('a server outage is reported, not thrown', async () => {
   localStorage.serverUrl = 'http://127.0.0.1:9';
   await save('positions', { id: pdfId, page: 4, deviceName: 'laptop' });

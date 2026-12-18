@@ -34,6 +34,7 @@ http.Client fakeServer() {
           return pdfs.containsKey(id) ? http.Response.bytes(pdfs[id]!, 200) : http.Response('', 404);
       }
     }
+    if (path != '/api/changes') return http.Response('{"error":"not found"}', 404);
     if (req.method == 'POST') {
       for (final r in (jsonDecode(req.body) as Map)['records'] as List) {
         final cur = records['${r['kind']}:${r['id']}'];
@@ -125,6 +126,23 @@ void main() {
     await syncer(laptop).sync();
     expect(laptop.local(id)!.status, Status.removedHere);
     expect(File(laptop.filePath(id)).existsSync(), isFalse);
+  });
+
+  test('a wrong server address keeps PDFs and edits queued instead of dropping them', () async {
+    final phone = await device('phone');
+    await phone.setMeta('serverUrl', '${real ?? 'http://test'}/api'); // every request now gets 404
+    final id = await phone.importPdf(pdf('wrong url ${DateTime.now().microsecondsSinceEpoch}'), 'Wrong.pdf');
+    final s = syncer(phone);
+    await s.sync();
+    s.dispose(); // cancels the retry timer
+    expect(s.error, 'Sync failed: server answered 404');
+    expect(phone.local(id)!.uploaded, isFalse);
+    expect(await phone.outbox(), hasLength(1));
+
+    await phone.setMeta('serverUrl', real ?? 'http://test');
+    await syncer(phone).sync();
+    expect(phone.local(id)!.uploaded, isTrue);
+    expect(await phone.outbox(), isEmpty);
   });
 
   test('failures report once, keep the outbox, and say what is wrong', () async {

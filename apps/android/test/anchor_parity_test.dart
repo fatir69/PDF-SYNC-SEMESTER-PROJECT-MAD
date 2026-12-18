@@ -5,7 +5,7 @@ import 'package:pdfrx/pdfrx.dart';
 void main() {
   test('PDFium highlight rects land where pdf.js put them on the web', () async {
     await pdfrxInitialize();
-    final doc = await PdfDocument.openFile('test/fixtures/book.pdf');
+    final doc = await PdfDocument.openFile('../../packages/protocol/fixtures/book.pdf');
     addTearDown(doc.dispose);
     final text = await doc.pages[0].loadStructuredText();
     const line = 'Book page 1: the quick brown fox';
