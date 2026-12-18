@@ -1,14 +1,10 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { db, save } from './db.ts';
+import { db, save, sha256 } from './db.ts';
+import { sync } from './sync.ts';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 export { pdfjs };
-
-export async function sha256(data: ArrayBuffer) {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-  return Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 /** Add a PDF to this device. Same bytes = same PDF, so re-adding restores a removed one. */
 export async function importPdf(file: File) {
@@ -21,5 +17,6 @@ export async function importPdf(file: File) {
   await db.files.put({ id, blob: file });
   const local = await db.local.get(id);
   await db.local.put({ id, status: 'available', uploaded: local?.uploaded ?? false, page: local?.page ?? 1 });
+  sync(); // new PDFs go to the other device right away
   return id;
 }

@@ -27,7 +27,12 @@ db.version(1).stores({
   outbox: 'key',
 });
 
-export const deviceId = localStorage.deviceId ??= crypto.randomUUID();
+export const deviceId: string = localStorage.deviceId ??= crypto.randomUUID();
+
+export async function sha256(data: ArrayBuffer) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 const KIND = { pdfs: 'pdf', positions: 'position', highlights: 'highlight' } as const;
 type SyncedTable = keyof typeof KIND;
