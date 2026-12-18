@@ -27,6 +27,34 @@ cd apps/android && flutter run                # Android app (phone connected via
 
 In the web app, open **Settings**, leave the server address empty and paste the same token.
 
+### Android app
+
+```sh
+cd apps/android
+flutter build apk --debug    # → build/app/outputs/flutter-apk/app-debug.apk
+flutter test                 # store, sync, search and highlight-anchor tests
+```
+
+`flutter test` builds pdfrx's native helper for Linux, which needs `clang`. Without root, link the Android NDK's copy onto your PATH:
+
+```sh
+mkdir -p ~/.local/hostclang && B=$(echo ~/Android/Sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin)
+for t in clang ld.lld llvm-ar; do ln -sf $B/$t ~/.local/hostclang/$t; done
+export PATH=~/.local/hostclang:$PATH
+```
+
+To check the Dart sync code against the real server, start one with a fresh `DATA_DIR` and `TOKEN=e2e-token-0123456789abcdef`, then run `PDF_SYNC_SERVER=http://127.0.0.1:3000 flutter test test/sync_test.dart`.
+
+Installing on the phone over Wi-Fi (Android 11+): on the phone, open **Developer options → Wireless debugging → Pair device with pairing code**, then on the laptop run:
+
+```sh
+adb pair <phone-ip>:<pairing-port> <6-digit-code>   # numbers shown in the pairing popup
+adb connect <phone-ip>:<port>                        # port shown on the Wireless debugging screen
+flutter run                                          # or: adb install build/app/outputs/flutter-apk/app-debug.apk
+```
+
+In the app, open **Settings** and enter the server address (`https://…`) and the same token.
+
 Deploying to the free Oracle VM: see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Git workflow
