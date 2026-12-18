@@ -1,3 +1,5 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -5,10 +7,13 @@ import 'package:pdfrx/pdfrx.dart';
 
 import 'library_page.dart';
 import 'store.dart';
+import 'sync.dart';
 import 'theme.dart';
 
 late final Store store;
+late final Syncer syncer;
 final themeMode = ValueNotifier(ThemeMode.system);
+final _notifications = FlutterLocalNotificationsPlugin();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,8 +21,28 @@ Future<void> main() async {
   final dir = await getApplicationDocumentsDirectory();
   store = await Store.open(p.join(dir.path, 'pdf_sync.db'), p.join(dir.path, 'pdfs'));
   themeMode.value = ThemeMode.values.asNameMap()[store.meta('theme')] ?? ThemeMode.system;
+
+  await _notifications.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+  syncer = Syncer(store, onFirstFailure: (message) => _notifications.show(
+        id: 1,
+        title: 'PDF Sync',
+        body: message,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails('sync', 'Sync problems', channelDescription: 'Shown when syncing with your server fails'),
+        ),
+      ));
+  // Leaving the app pushes what was read and highlighted; coming back pulls the other device's changes.
+  AppLifecycleListener(onPause: syncer.sync, onResume: syncer.sync);
+  Connectivity().onConnectivityChanged.listen((c) {
+    if (!c.contains(ConnectivityResult.none)) syncer.sync();
+  });
+  syncer.sync();
   runApp(const App());
 }
+
+Future<void> requestNotificationPermission() async => _notifications
+    .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+    ?.requestNotificationsPermission();
 
 class App extends StatelessWidget {
   const App({super.key});
