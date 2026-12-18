@@ -20,3 +20,21 @@ export async function importPdf(file: File) {
   sync(); // new PDFs go to the other device right away
   return id;
 }
+
+/** Extract each page's text once, for library-wide search. */
+export async function indexText(id: string) {
+  const file = await db.files.get(id);
+  if (!file || (await db.texts.get(id))) return;
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.blob.arrayBuffer()) });
+  try {
+    const doc = await task.promise;
+    const pages: string[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const content = await (await doc.getPage(i)).getTextContent();
+      pages.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '));
+    }
+    await db.texts.put({ id, pages });
+  } finally {
+    task.destroy();
+  }
+}
