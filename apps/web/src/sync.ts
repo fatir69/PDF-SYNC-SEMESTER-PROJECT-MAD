@@ -20,7 +20,9 @@ export const useSyncState = () => useSyncExternalStore((l) => (listeners.add(l),
 
 async function api(path: string, init: RequestInit = {}) {
   const res = await fetch(`${settings.url}/api${path}`, { ...init, headers: { authorization: `Bearer ${settings.token}`, ...init.headers } });
-  if (!res.ok && res.status !== 404) throw new Error(res.status === 401 ? 'wrong access token (check Settings)' : `server answered ${res.status}`);
+  // 404 is a normal answer only when asking for a PDF; anywhere else it means a wrong address, and must not count as synced
+  const pdfLookup = res.status === 404 && path.startsWith('/pdfs/') && (init.method ?? 'GET') !== 'PUT';
+  if (!res.ok && !pdfLookup) throw new Error(res.status === 401 ? 'wrong access token (check Settings)' : `server answered ${res.status}`);
   return res;
 }
 

@@ -44,7 +44,9 @@ class Syncer extends ChangeNotifier {
     if (bytes != null) req..headers['content-type'] = 'application/octet-stream'..bodyBytes = bytes;
     if (json != null) req..headers['content-type'] = 'application/json'..body = json;
     final res = await http.Response.fromStream(await _client.send(req)).timeout(const Duration(minutes: 5));
-    if (res.statusCode >= 300 && res.statusCode != 404) {
+    // 404 is a normal answer only when asking for a PDF; anywhere else it means a wrong address, and must not count as synced
+    final pdfLookup = res.statusCode == 404 && path.startsWith('/pdfs/') && method != 'PUT';
+    if (res.statusCode >= 300 && !pdfLookup) {
       throw SyncError(res.statusCode == 401 ? 'wrong access token (check Settings)' : 'server answered ${res.statusCode}');
     }
     return res;
