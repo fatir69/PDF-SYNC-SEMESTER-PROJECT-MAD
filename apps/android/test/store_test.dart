@@ -26,6 +26,11 @@ void main() {
     expect(hl.color, 'yellow');
   });
 
+  test('uuid is a random v4 UUID like crypto.randomUUID()', () {
+    expect(uuid(), matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+    expect(uuid(), isNot(uuid()));
+  });
+
   test('import: hash identity, rejects non-PDFs, re-import restores a removed PDF', () async {
     final s = await openStore();
     expect(s.deviceId, hasLength(32));

@@ -52,6 +52,16 @@ class Local {
 
 String sha256Hex(List<int> bytes) => sha256.convert(bytes).toString();
 
+/// Random v4 UUID, the same id format the web app uses for highlights.
+String uuid() {
+  final rnd = Random.secure();
+  final b = List.generate(16, (_) => rnd.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}
+
 /// Local database plus an in-memory copy (a few hundred rows at most), so the UI reads synchronously.
 class Store extends ChangeNotifier {
   Store._(this._db, this.filesDir);
