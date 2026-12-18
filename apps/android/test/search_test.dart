@@ -14,7 +14,7 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
     final store = await Store.open('${dir.path}/db', '${dir.path}/pdfs', factory: databaseFactoryFfiNoIsolate);
 
-    final id = await store.importPdf(await File('test/fixtures/book.pdf').readAsBytes(), 'Physics Book.pdf');
+    final id = await store.importPdf(await File('../../packages/protocol/fixtures/book.pdf').readAsBytes(), 'Physics Book.pdf');
     await indexMissing(store);
     expect(await store.texts(id), hasLength(6));
 
