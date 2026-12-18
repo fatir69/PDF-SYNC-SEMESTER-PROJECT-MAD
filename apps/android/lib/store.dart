@@ -183,7 +183,7 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> writeFile(String id, Uint8List bytes) async {
-    final tmp = File('${filePath(id)}.tmp');
+    final tmp = File('${filePath(id)}.${uuid()}.tmp'); // unique, so a sync and a manual download of the same PDF can't collide
     await tmp.writeAsBytes(bytes, flush: true);
     await tmp.rename(filePath(id)); // atomic: never a half-written PDF under its real name
   }

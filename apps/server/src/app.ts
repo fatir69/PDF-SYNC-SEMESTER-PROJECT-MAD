@@ -1,5 +1,5 @@
 import Fastify from 'fastify';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { access, mkdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -63,8 +63,9 @@ export async function buildApp({ dataDir, token, logger = false }: { dataDir: st
     if (!SHA256.test(sha) || !Buffer.isBuffer(req.body)) return reply.code(400).send({ error: 'bad request' });
     if (createHash('sha256').update(req.body).digest('hex') !== sha) return reply.code(400).send({ error: 'hash mismatch' });
     const file = join(pdfDir, `${sha}.pdf`);
-    await writeFile(`${file}.tmp`, req.body);
-    await rename(`${file}.tmp`, file); // atomic: a crash never leaves a half-written PDF under its real name
+    const tmp = `${file}.${randomUUID()}.tmp`; // unique, so two devices uploading the same PDF at once can't collide
+    await writeFile(tmp, req.body);
+    await rename(tmp, file); // atomic: a crash never leaves a half-written PDF under its real name
     return reply.code(204).send();
   });
 
