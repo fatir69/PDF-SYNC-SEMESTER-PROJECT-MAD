@@ -19,7 +19,7 @@ The dark values come from the skill's palette. Light values are the same hues ad
 | `--color-primary` | `#0F766E` | `#0D9488` |
 | `--color-on-primary` | `#FFFFFF` | `#000000` |
 | `--color-accent` | `#C2410C` | `#EA580C` |
-| `--color-destructive` | `#DC2626` | `#DC2626` |
+| `--color-destructive` | `#DC2626` | `#F87171` |
 | `--color-ring` | `#0F766E` | `#2DD4BF` |
 
 ## Highlight colors

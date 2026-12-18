@@ -28,6 +28,8 @@ export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: 
   const [draft, setDraft] = useState<Draft>();
   const [editing, setEditing] = useState<Highlight>();
   const [resume, setResume] = useState<{ page: number; deviceName: string }>();
+  const [findOpen, setFindOpen] = useState(false); // narrow screens only; wide screens always show find
+  useEffect(() => { if (findOpen) document.getElementById('find')?.focus(); }, [findOpen]);
 
   // Opening a PDF pulls first, then offers the other device's page if it is the newest position.
   useEffect(() => {
@@ -124,10 +126,11 @@ export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: 
   }
 
   return (
-    <div className="reader" onKeyDown={(e) => e.key === 'Escape' && (setDraft(undefined), setEditing(undefined))}>
+    <div className={findOpen ? 'reader find-open' : 'reader'} onKeyDown={(e) => e.key === 'Escape' && (setDraft(undefined), setEditing(undefined))}>
       <header className="toolbar">
         <button className="icon" onClick={onClose} aria-label="Back to library"><Icon name="back" /></button>
         <h1 className="title" title={title}>{title}</h1>
+        <button className="icon find-toggle" onClick={() => setFindOpen((o) => !o)} aria-label="Open find bar" aria-expanded={findOpen}><Icon name="search" /></button>
         <form className="find" role="search" onSubmit={(e) => { e.preventDefault(); find(true); }}>
           <label className="sr-only" htmlFor="find">Find in PDF</label>
           <input id="find" type="search" placeholder="Find in PDF" value={query} onChange={(e) => { setQuery(e.target.value); setMatches(undefined); }}
@@ -160,7 +163,7 @@ export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: 
       {draft && (
         <div className="hl-menu" role="toolbar" aria-label="Highlight color" style={{ left: Math.min(draft.anchor.x, innerWidth - 260), top: Math.min(draft.anchor.y + 8, innerHeight - 60) }}>
           {HIGHLIGHT_COLORS.map((c) => (
-            <button key={c} className={`swatch hl-${c}`} onClick={() => addHighlight(c)} aria-label={`Highlight ${c}`} />
+            <button key={c} className={`swatch hl-${c}`} onClick={() => addHighlight(c)} aria-label={`Highlight ${c}`} title={c} />
           ))}
         </div>
       )}
@@ -186,7 +189,7 @@ function NoteEditor({ highlight, onClose }: { highlight: Highlight; onClose: () 
       <blockquote className={`quote hl-border-${color}`}>{highlight.text}</blockquote>
       <div className="swatches" role="group" aria-label="Color">
         {HIGHLIGHT_COLORS.map((c) => (
-          <button key={c} className={`swatch hl-${c}`} aria-pressed={c === color} aria-label={c} onClick={() => { setColor(c); update({ color: c }); }} />
+          <button key={c} className={`swatch hl-${c}`} aria-pressed={c === color} aria-label={c} title={c} onClick={() => { setColor(c); update({ color: c }); }} />
         ))}
       </div>
       <label htmlFor="note">Note</label>
