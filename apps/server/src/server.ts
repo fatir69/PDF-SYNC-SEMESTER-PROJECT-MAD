@@ -1,7 +1,4 @@
-import Fastify from 'fastify';
+import { buildApp } from './app.ts';
 
-const app = Fastify({ logger: true });
-
-app.get('/health', async () => ({ ok: true }));
-
+const app = await buildApp({ dataDir: process.env.DATA_DIR ?? 'data', token: process.env.TOKEN ?? '', logger: true });
 await app.listen({ port: Number(process.env.PORT ?? 3000), host: '0.0.0.0' });
