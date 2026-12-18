@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { EventBus, PDFFindController, PDFLinkService, PDFViewer, RenderingStates } from 'pdfjs-dist/web/pdf_viewer.mjs';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { HIGHLIGHT_COLORS, type HighlightColor } from '@pdf-sync/protocol';
-import { db, save, type Highlight } from './db.ts';
+import { db, deviceId, save, type Highlight } from './db.ts';
+import { sync } from './sync.ts';
 import { pdfjs } from './pdf.ts';
 import { drawHighlights, highlightAt, readSelection } from './highlights.ts';
 import { Icon } from './icons.tsx';
@@ -26,6 +27,17 @@ export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: 
   const [matches, setMatches] = useState<{ current: number; total: number }>();
   const [draft, setDraft] = useState<Draft>();
   const [editing, setEditing] = useState<Highlight>();
+  const [resume, setResume] = useState<{ page: number; deviceName: string }>();
+
+  // Opening a PDF pulls first, then offers the other device's page if it is the newest position.
+  useEffect(() => {
+    let active = true;
+    sync().then(async () => {
+      const [pos, local] = await Promise.all([db.positions.get(id), db.local.get(id)]);
+      if (active && pos && pos.deviceId !== deviceId && pos.page !== local?.page) setResume({ page: pos.page, deviceName: pos.deviceName });
+    });
+    return () => { active = false; };
+  }, [id]);
 
   const highlights = useLiveQuery(() => db.highlights.where('pdfId').equals(id).filter((h) => !h.deleted).toArray(), [id]);
   const highlightsRef = useRef<Highlight[]>([]);
@@ -130,6 +142,17 @@ export function Reader({ id, title, onClose, toolbarEnd }: { id: string; title: 
         {toolbarEnd}
       </header>
       {error && <p className="notice error" role="alert">{error}</p>}
+      {resume && (
+        <div className="resume" role="alertdialog" aria-label="Continue reading">
+          <span>Continue from page {resume.page} on your {resume.deviceName || 'other device'}?</span>
+          <button className="primary" onClick={async () => {
+            await db.local.update(id, { page: resume.page }); // the loader restores this page if the PDF is still opening
+            if (viewerRef.current?.pagesCount) viewerRef.current.currentPageNumber = resume.page;
+            setResume(undefined);
+          }}>Continue</button>
+          <button onClick={() => { savePage(id, page); setResume(undefined); }}>Stay here</button>
+        </div>
+      )}
       <div ref={containerRef} className="viewer-container" onPointerUp={onPointerUp}>
         <div className="pdfViewer" />
       </div>
